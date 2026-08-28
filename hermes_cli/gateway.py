@@ -1086,9 +1086,11 @@ def find_windows_gateway_services(
             if service_status == "stopped":
                 continue
             if service_status != "running":
-                raise RuntimeError(
-                    f"SCM service {service_name} has indeterminate status: {service_status}"
-                )
+                # start_pending / stop_pending / pause_pending / continue_pending:
+                # transient SCM states. Such a service has no stable pid and
+                # cannot supervise a live gateway tree — skipping it must not
+                # abort the whole update (BITS, wlidsvc, etc. randomly land here).
+                continue
             if service_pid <= 0:
                 raise RuntimeError(
                     f"Running SCM service {service_name} has no valid process ID"
