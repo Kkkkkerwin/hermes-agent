@@ -1064,6 +1064,27 @@ def _load_sync_buf(hermes_home: str, account_id: str) -> str:
         return ""
 
 
+def _collect_local_tokens(hermes_home: str, limit: int = 10) -> list:
+    """Collect the most recent bot tokens for get_bot_qrcode local_token_list.
+
+    The iLink server uses this list to recognize an already-bound client
+    (binded_redirect); without it every scan mints a fresh bot id and the
+    user's WeChat window binding is never inherited.
+    """
+    acct_dir = _account_dir(hermes_home)
+    tokens: list = []
+    if acct_dir.is_dir():
+        for f in sorted(acct_dir.glob("*@im.bot.json")):
+            try:
+                data = json.loads(f.read_text(encoding="utf-8"))
+                tok = str(data.get("token") or "").strip()
+                if tok:
+                    tokens.append(tok)
+            except Exception:
+                continue
+    return tokens[-limit:]
+
+
 def _save_sync_buf(hermes_home: str, account_id: str, sync_buf: str) -> None:
     path = _sync_buf_path(hermes_home, account_id)
     atomic_json_write(path, {"get_updates_buf": sync_buf})
@@ -1085,10 +1106,12 @@ async def qr_login(
 
     async with aiohttp.ClientSession(trust_env=True, connector=_make_ssl_connector()) as session:
         try:
-            qr_resp = await _api_get(
+            qr_resp = await _api_post(
                 session,
                 base_url=ILINK_BASE_URL,
                 endpoint=f"{EP_GET_BOT_QR}?bot_type={bot_type}",
+                payload={"local_token_list": _collect_local_tokens(hermes_home)},
+                token=None,
                 timeout_ms=QR_TIMEOUT_MS,
             )
         except Exception as exc:
@@ -1154,10 +1177,12 @@ async def qr_login(
                     return None
                 print(f"\n二维码已过期，正在刷新... ({refresh_count}/3)")
                 try:
-                    qr_resp = await _api_get(
+                    qr_resp = await _api_post(
                         session,
                         base_url=ILINK_BASE_URL,
                         endpoint=f"{EP_GET_BOT_QR}?bot_type={bot_type}",
+                        payload={"local_token_list": _collect_local_tokens(hermes_home)},
+                        token=None,
                         timeout_ms=QR_TIMEOUT_MS,
                     )
                     qrcode_value = str(qr_resp.get("qrcode") or "")
