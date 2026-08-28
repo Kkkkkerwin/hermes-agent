@@ -754,6 +754,27 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  /* Theme background image (optional): a full-bleed image painted BEHIND the
+     app chrome via a ::before layer, so it survives glass mode and any other
+     body-background override. Set by themes/context.tsx through
+     --theme-background-image when a theme ships one. A dark scrim keeps text
+     readable. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    /* 更亮:不透明度 0.65 + 轻压暗层;contain 完整显示,边缘羽化融入底色 */
+    opacity: 0.65;
+    background-image:
+      linear-gradient(rgba(22, 30, 42, 0.15), rgba(22, 30, 42, 0.15)),
+      var(--theme-background-image, none);
+    background-size: contain, contain;
+    background-position: center;
+    background-repeat: no-repeat, no-repeat;
+  }
+
   button,
   textarea {
     font: inherit;

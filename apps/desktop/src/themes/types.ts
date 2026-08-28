@@ -98,4 +98,8 @@ export interface DesktopTheme {
   terminal?: DesktopTerminalPalette
   /** Dark-variant terminal ANSI palette. Falls back to `terminal`. */
   darkTerminal?: DesktopTerminalPalette
+  /** Optional full-bleed background image (URL or data URI), painted behind
+   *  the app chrome via `--theme-background-image`. The app paints a scrim
+   *  over it so text stays readable. */
+  backgroundImage?: string
 }

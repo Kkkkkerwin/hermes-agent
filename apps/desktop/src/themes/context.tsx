@@ -272,6 +272,17 @@ function applyTheme(theme: DesktopTheme, mode: 'light' | 'dark') {
     root.style.setProperty(k, v)
   }
 
+  // Optional theme background image — painted by styles.css behind the app.
+  const bgImage = theme.backgroundImage?.trim()
+
+  if (bgImage) {
+    root.style.setProperty('--theme-background-image', `url("${bgImage}")`)
+    root.dataset.themeBackgroundImage = 'true'
+  } else {
+    root.style.removeProperty('--theme-background-image')
+    delete root.dataset.themeBackgroundImage
+  }
+
   const chromeBg = chromeBackground(c.background, isDark)
 
   window.hermesDesktop?.setTitleBarTheme?.({

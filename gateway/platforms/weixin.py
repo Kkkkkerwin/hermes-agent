@@ -91,14 +91,22 @@ def _wx_secret(name: str, default: Optional[str] = None) -> Optional[str]:
 ILINK_BASE_URL = "https://ilinkai.weixin.qq.com"
 WEIXIN_CDN_BASE_URL = "https://novac2c.cdn.weixin.qq.com/c2c"
 ILINK_APP_ID = "bot"
-CHANNEL_VERSION = "2.2.0"
-ILINK_APP_CLIENT_VERSION = (2 << 16) | (2 << 8) | 0
+# Align the advertised client identity with the current upstream
+# @tencent-weixin/openclaw-weixin release (2.4.6). The iLink server uses
+# channel_version / client version / bot_agent for compatibility routing and
+# online-state reconciliation; advertising a stale 2.2.0 identity can leave
+# outbound delivery in a degraded state after server-side protocol updates.
+CHANNEL_VERSION = "2.4.6"
+ILINK_APP_CLIENT_VERSION = (2 << 16) | (4 << 8) | 6  # 2.4.6 -> 132102
+BOT_AGENT = "hermes-agent/0.20.6 (openclaw-weixin-compatible)"
 
 EP_GET_UPDATES = "ilink/bot/getupdates"
 EP_SEND_MESSAGE = "ilink/bot/sendmessage"
 EP_SEND_TYPING = "ilink/bot/sendtyping"
 EP_GET_CONFIG = "ilink/bot/getconfig"
 EP_GET_UPLOAD_URL = "ilink/bot/getuploadurl"
+EP_NOTIFY_START = "ilink/bot/msg/notifystart"
+EP_NOTIFY_STOP = "ilink/bot/msg/notifystop"
 EP_GET_BOT_QR = "ilink/bot/get_bot_qrcode"
 EP_GET_QR_STATUS = "ilink/bot/get_qrcode_status"
 
@@ -234,7 +242,7 @@ def _random_wechat_uin() -> str:
 
 
 def _base_info() -> Dict[str, Any]:
-    return {"channel_version": CHANNEL_VERSION}
+    return {"channel_version": CHANNEL_VERSION, "bot_agent": BOT_AGENT}
 
 
 def _headers(token: Optional[str], body: str) -> Dict[str, str]:
@@ -442,6 +450,33 @@ async def _api_get(
                 raise RuntimeError(f"iLink GET {endpoint} HTTP {response.status}: {raw[:200]}")
             return json.loads(raw)
     return await asyncio.wait_for(_do(), timeout=timeout_ms / 1000)
+
+
+async def _notify_lifecycle(
+    session: "aiohttp.ClientSession",
+    *,
+    base_url: str,
+    token: str,
+    action: str,
+) -> None:
+    """Best-effort iLink lifecycle notification (notifystart / notifystop).
+
+    OpenClaw >= 2.3.1 sends these so the server can reconcile the bot's
+    online state. Best-effort: failures must never block the message loop.
+    """
+    endpoint = EP_NOTIFY_START if action == "start" else EP_NOTIFY_STOP
+    try:
+        await _api_post(
+            session,
+            base_url=base_url,
+            endpoint=endpoint,
+            payload={},
+            token=token,
+            timeout_ms=CONFIG_TIMEOUT_MS,
+        )
+        logger.info("[weixin] %s sent for account=%s", endpoint, _safe_id(token))
+    except Exception as exc:
+        logger.warning("[weixin] %s failed (non-fatal): %s", endpoint, exc)
 
 
 async def _get_updates(
@@ -1327,6 +1362,12 @@ class WeixinAdapter(BasePlatformAdapter):
         self._send_session = aiohttp.ClientSession(trust_env=True, connector=_make_ssl_connector(), timeout=_no_aiohttp_timeout)
         self._token_store.restore(self._account_id)
         self._poll_task = asyncio.create_task(self._poll_loop(), name="weixin-poll")
+        # Best-effort lifecycle notification so the iLink server can reconcile
+        # the bot's online state (OpenClaw >= 2.3.1 behavior).
+        asyncio.create_task(
+            _notify_lifecycle(self._send_session, base_url=self._base_url, token=self._token, action="start"),
+            name="weixin-notifystart",
+        )
         self._mark_connected()
         _LIVE_ADAPTERS[self._token] = self
         logger.info("[%s] Connected account=%s base=%s", self.name, _safe_id(self._account_id), self._base_url)
@@ -1348,6 +1389,14 @@ class WeixinAdapter(BasePlatformAdapter):
     async def disconnect(self) -> None:
         _LIVE_ADAPTERS.pop(self._token, None)
         self._running = False
+        # Best-effort lifecycle stop notification before tearing down.
+        if self._send_session and not self._send_session.closed:
+            try:
+                await _notify_lifecycle(
+                    self._send_session, base_url=self._base_url, token=self._token, action="stop"
+                )
+            except Exception:
+                pass
         for task in self._pending_text_batch_tasks.values():
             if not task.done():
                 task.cancel()
