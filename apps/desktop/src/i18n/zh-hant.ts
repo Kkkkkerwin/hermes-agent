@@ -1961,6 +1961,7 @@ export const zhHant = defineLocale({
     openDirective: '開啟',
     queueMessage: '排隊訊息',
     stop: '停止',
+    endSession: '結束會話 — 停止任務並關閉當前會話',
     send: '傳送',
     speaking: '說話中',
     transcribing: '轉寫中',

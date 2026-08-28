@@ -613,6 +613,7 @@ export function ContribWiring({ children }: { children: ReactNode }) {
   const {
     cancelRun,
     editMessage,
+    endSession,
     executeSlashCommand,
     handleThreadMessagesChange,
     reloadFromMessage,
@@ -974,6 +975,7 @@ export function ContribWiring({ children }: { children: ReactNode }) {
     onDeleteSession: sessionId => void removeSession(sessionId),
     onDismissError: dismissError,
     onEdit: editMessage,
+    onEndSession: () => void endSession(),
     onLoadMoreMessaging: loadMoreMessagingForPlatform,
     onLoadMoreSessions: loadMoreSessions,
     onManageCronJob: jobId => {

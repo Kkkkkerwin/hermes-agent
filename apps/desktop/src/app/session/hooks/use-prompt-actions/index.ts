@@ -608,6 +608,13 @@ export function usePromptActions({
     [activeSessionIdRef, appendSessionTextMessage, copy, requestGateway]
   )
 
+  // `/end` is dispatched below (the slash hook is called before cancelRun is
+  // defined in this body), so the handler reaches the shared stop-then-close
+  // path through this ref instead of a temporal-dead-zone capture. Filled by
+  // the effect right after `endSession` is defined; only ever read on user
+  // interaction, never during render.
+  const endSessionRef = useRef<() => Promise<void>>(() => Promise.resolve())
+
   const executeSlashCommand = useSlashCommand({
     activeSessionIdRef,
     appendSessionTextMessage,
@@ -615,6 +622,7 @@ export function usePromptActions({
     busyRef,
     copy,
     createBackendSessionForSend,
+    endSessionRef,
     getRoutedStoredSessionId,
     getRuntimeIdForStoredSession,
     handleSkinCommand,
@@ -753,6 +761,24 @@ export function usePromptActions({
       notifyError(err, copy.stopFailed)
     }
   }, [activeSessionIdRef, busyRef, copy.stopFailed, requestGateway, selectedStoredSessionIdRef, updateSessionState])
+
+  // "End session": stop whatever the active turn is doing (same interrupt
+  // path as Stop), then close the session back to a fresh draft. The session
+  // itself is untouched — history, title, and sidebar row survive; only the
+  // live run is halted and the view returns to a new chat. Shared by the
+  // composer's End control and `/end` (through endSessionRef above).
+  const endSession = useCallback(async () => {
+    await cancelRun()
+    startFreshSessionDraft()
+  }, [cancelRun, startFreshSessionDraft])
+
+  // `endSession` is defined after the slash hook is wired (see endSessionRef
+  // above); the ref lets /end reach this shared stop-then-close path. Stable
+  // function ref, not an atom mirror — only ever read on user interaction.
+  // eslint-disable-next-line no-restricted-syntax -- legitimate non-atom ref write (see eslint rule comment)
+  useEffect(() => {
+    endSessionRef.current = endSession
+  }, [endSession])
 
   // The desktop steering action is an immediate correction: the core cancels
   // model generation and rebuilds the live turn with displayed reasoning and
@@ -1177,6 +1203,7 @@ export function usePromptActions({
   return {
     cancelRun,
     editMessage,
+    endSession,
     // Session tiles route their slash input here (targets THEIR session via
     // options.sessionId; app-level effects — branch, handoff — act on main).
     executeSlashCommand,

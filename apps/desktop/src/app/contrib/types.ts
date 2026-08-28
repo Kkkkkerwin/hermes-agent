@@ -37,6 +37,7 @@ export type ChatActions = Pick<
   | 'onDeleteSelectedSession'
   | 'onDismissError'
   | 'onEdit'
+  | 'onEndSession'
   | 'onPasteClipboardImage'
   | 'onPickFiles'
   | 'onPickFolders'

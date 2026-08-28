@@ -157,6 +157,40 @@ describe('ComposerControls shortcut tooltips', () => {
   })
 })
 
+describe('end-session control', () => {
+  it('appears next to Stop only while a turn runs and the caller wired it', () => {
+    renderControls({
+      busy: true,
+      busyAction: 'stop',
+      hasComposerPayload: false,
+      onEndSession: vi.fn()
+    })
+
+    expect(screen.getByLabelText('End session — stop the task and close this chat')).toBeTruthy()
+    expect(screen.getByLabelText('Stop')).toBeTruthy()
+  })
+
+  it('stays hidden when no onEndSession handler is wired (tiles)', () => {
+    renderControls({ busy: true, busyAction: 'stop', hasComposerPayload: false })
+
+    expect(screen.queryByLabelText('End session — stop the task and close this chat')).toBeNull()
+    expect(screen.getByLabelText('Stop')).toBeTruthy()
+  })
+
+  it('fires the end handler on click', () => {
+    const onEndSession = vi.fn()
+    renderControls({
+      busy: true,
+      busyAction: 'stop',
+      hasComposerPayload: false,
+      onEndSession
+    })
+
+    fireEvent.click(screen.getByLabelText('End session — stop the task and close this chat'))
+    expect(onEndSession).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('wake-word ear visibility', () => {
   afterEach(() => {
     resetWakeWordState()

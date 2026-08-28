@@ -2029,6 +2029,7 @@ export const ja = defineLocale({
     openDirective: '開く',
     queueMessage: 'メッセージをキューに入れる',
     stop: '停止',
+    endSession: 'セッションを終了 — タスクを停止してチャットを閉じる',
     send: '送信',
     speaking: '話しています',
     transcribing: '文字起こし中',

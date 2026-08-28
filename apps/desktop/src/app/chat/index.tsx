@@ -85,6 +85,8 @@ interface ChatViewProps extends Omit<React.ComponentProps<'div'>, 'onSubmit'> {
   onToggleSelectedPin: () => void
   onDeleteSelectedSession: () => void
   onCancel: () => Promise<void> | void
+  /** Stop the running turn and close the session back to a fresh draft. */
+  onEndSession?: () => Promise<void> | void
   onAddContextRef: (refText: string, label?: string, detail?: string) => void
   onAddUrl: (url: string) => void
   onBranchInNewChat?: (messageId: string) => void
@@ -361,6 +363,7 @@ const ChatViewContent = memo(function ChatViewContent({
   onToggleSelectedPin,
   onDeleteSelectedSession,
   onCancel,
+  onEndSession,
   onAddContextRef,
   onAddUrl,
   onAttachImageBlob,
@@ -713,6 +716,7 @@ const ChatViewContent = memo(function ChatViewContent({
               onAttachImageBlob={onAttachImageBlob}
               onAttachPrCommentUrl={onAttachPrCommentUrl}
               onCancel={onCancel}
+              onEndSession={onEndSession}
               onPasteClipboardImage={onPasteClipboardImage}
               onPickFiles={onPickFiles}
               onPickFolders={onPickFolders}

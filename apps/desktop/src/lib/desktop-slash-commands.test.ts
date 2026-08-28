@@ -387,6 +387,11 @@ describe('desktop slash command curation', () => {
   it('resolves commands and aliases to their declared surface', () => {
     expect(resolveDesktopCommand('/new')?.surface).toEqual({ kind: 'action', action: 'new' })
     expect(resolveDesktopCommand('/reset')?.surface).toEqual({ kind: 'action', action: 'new' })
+    expect(resolveDesktopCommand('/end')?.surface).toEqual({ kind: 'action', action: 'end' })
+    expect(resolveDesktopCommand('/endsession')?.surface).toEqual({ kind: 'action', action: 'end' })
+    expect(resolveDesktopCommand('/finish')?.surface).toEqual({ kind: 'action', action: 'end' })
+    expect(isDesktopSlashSuggestion('/end')).toBe(true)
+    expect(isDesktopSlashSuggestion('/endsession')).toBe(false)
     expect(resolveDesktopCommand('/resume')?.surface).toEqual({ kind: 'picker', picker: 'session' })
     expect(resolveDesktopCommand('/usage')?.surface).toEqual({ kind: 'exec' })
     expect(resolveDesktopCommand('/clear')?.surface).toEqual({ kind: 'unavailable', reason: 'terminal' })

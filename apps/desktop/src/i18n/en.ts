@@ -2356,6 +2356,7 @@ export const en: Translations = {
     queueMessage: 'Queue message',
     steer: 'Steer the current run',
     stop: 'Stop',
+    endSession: 'End session — stop the task and close this chat',
     send: 'Send',
     speaking: 'Speaking',
     transcribing: 'Transcribing',

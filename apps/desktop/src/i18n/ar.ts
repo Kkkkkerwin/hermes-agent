@@ -1831,6 +1831,7 @@ export const ar = defineLocale({
     queueMessage: 'إضافة الرسالة للطابور',
     steer: 'توجيه',
     stop: 'إيقاف',
+    endSession: 'إنهاء الجلسة — إيقاف المهمة وإغلاق هذه المحادثة',
     send: 'إرسال',
     speaking: 'يتحدث',
     transcribing: 'جار التفريغ',

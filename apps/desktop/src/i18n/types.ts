@@ -2002,6 +2002,7 @@ export interface Translations {
     queueMessage: string
     steer: string
     stop: string
+    endSession: string
     send: string
     speaking: string
     transcribing: string

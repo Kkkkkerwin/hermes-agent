@@ -95,6 +95,7 @@ export function ChatBar({
   sessionId,
   state,
   onCancel,
+  onEndSession,
   onAddUrl,
   onAttachDroppedItems,
   onAttachImageBlob,
@@ -1017,6 +1018,7 @@ export function ChatBar({
       hasComposerPayload={hasComposerPayload}
       minimal={minimal}
       onDictate={dictate}
+      onEndSession={onEndSession}
       onQueue={queueDraft}
       onToggleAutoSpeak={handleToggleAutoSpeak}
       state={state}

@@ -56,6 +56,7 @@ export type DesktopActionId =
   | 'branch'
   | 'browser'
   | 'compress'
+  | 'end'
   | 'handoff'
   | 'hatch'
   | 'help'
@@ -172,6 +173,12 @@ const rpc = (
 const DESKTOP_COMMAND_SPECS: readonly DesktopCommandSpec[] = [
   // Local client actions
   { name: '/new', description: 'Start a new desktop chat', aliases: ['/reset'], surface: action('new') },
+  {
+    name: '/end',
+    description: 'End the current session — stop the running task and return to a new chat',
+    aliases: ['/endsession', '/finish'],
+    surface: action('end')
+  },
   {
     name: '/branch',
     description: 'Branch the latest message into a new chat',

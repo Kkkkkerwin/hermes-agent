@@ -492,34 +492,38 @@ describe('live tool run', () => {
   // instant between one sequential call finishing and the next arriving — so a
   // string of commands settled and re-opened between every one, unmounting the
   // ticker and dropping its reel back to the first row instead of scrolling.
-  it('stays live in the gap between two sequential calls', async () => {
+  it('keeps every row on screen in the gap between two sequential calls', async () => {
     const { container } = render(<GroupHarness message={betweenSequentialCallsMessage()} />)
 
     expect(await screen.findByText('Running 2 commands')).toBeTruthy()
-    expect(container.querySelector('[data-tool-ticker]')).not.toBeNull()
+    // Terminal parity: a live run is a full-height feed, not a one-line
+    // window — both rows stay on screen between calls, and the run still
+    // can't be collapsed while the turn is working.
+    expect(container.querySelectorAll('[data-tool-row]')).toHaveLength(2)
+    expect(container.querySelector('[data-tool-ticker]')).toBeNull()
     expect(container.querySelector('[data-tool-summary] button[aria-expanded]')).toBeNull()
   })
 
-  // The ticker is a one-line window, so a row opened inside it had its output
-  // sliced to that line and then ticked away by the next call. Opening a row
-  // is a request to read it: the run gives up the window until it settles.
-  it('drops the one-line window when a row inside it is opened', async () => {
+  // The run is expanded as a full feed while live, so a row's own disclosure
+  // never trades away the sibling rows — opening one leaves the rest on
+  // screen instead of slicing everything to a single ticker line.
+  it('keeps the whole feed visible when a row inside it is opened', async () => {
     const { container } = render(<GroupHarness message={betweenSequentialCallsMessage()} />)
 
     await screen.findByText('Running 2 commands')
 
-    const row = container.querySelector('[data-tool-ticker] [data-tool-row] button[aria-expanded="false"]')
+    const row = container.querySelector('[data-tool-row] button[aria-expanded="false"]')
 
     expect(row).not.toBeNull()
 
     fireEvent.click(row as Element)
 
     await waitFor(() => {
-      expect(container.querySelector('[data-tool-ticker]')).toBeNull()
+      expect(container.querySelector('[data-tool-row][data-tool-open]')).not.toBeNull()
     })
 
-    // ...and the row it opened is still on screen to be read.
-    expect(container.querySelector('[data-tool-row][data-tool-open]')).not.toBeNull()
+    // ...and the sibling row is still on screen to be read.
+    expect(container.querySelectorAll('[data-tool-row]')).toHaveLength(2)
   })
 })
 

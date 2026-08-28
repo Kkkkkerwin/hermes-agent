@@ -45,6 +45,7 @@ export function ComposerControls({
   state,
   voiceStatus,
   onDictate,
+  onEndSession,
   onQueue,
   onToggleAutoSpeak
 }: {
@@ -61,6 +62,8 @@ export function ComposerControls({
   state: ChatBarState
   voiceStatus: VoiceStatus
   onDictate: () => void
+  /** Stop the running turn and close the session back to a fresh draft. */
+  onEndSession?: () => void
   onQueue: () => void
   onToggleAutoSpeak: () => void
 }) {
@@ -123,6 +126,29 @@ export function ComposerControls({
             variant="ghost"
           >
             <Layers3 className={iconSize.sm} />
+          </Button>
+        </Tip>
+      ) : null}
+      {/* End session: while a turn runs, the Stop button only halts it and
+          keeps the session alive. This one stops the task AND closes the
+          session back to a fresh draft (history preserved) — the explicit
+          "hang up" alongside Stop's "pause". Rendered only where the caller
+          wired it (the primary chat); tiles keep Stop alone. */}
+      {showStop && onEndSession ? (
+        <Tip label={c.endSession}>
+          <Button
+            aria-label={c.endSession}
+            className={GHOST_ICON_BTN}
+            disabled={disabled}
+            onClick={() => {
+              triggerHaptic('warning')
+              onEndSession()
+            }}
+            size="icon"
+            type="button"
+            variant="ghost"
+          >
+            <Codicon name="circle-slash" size="0.875rem" />
           </Button>
         </Tip>
       ) : null}

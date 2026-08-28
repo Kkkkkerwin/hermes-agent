@@ -136,6 +136,10 @@ interface SlashCommandDeps {
   busyRef: MutableRefObject<boolean>
   copy: Translations['desktop']
   createBackendSessionForSend: (preview?: string | null) => Promise<string | null>
+  /** `/end` — the shared stop-then-close path, filled by the caller's effect
+   *  (the slash hook is wired before `endSession` exists in the caller's
+   *  body, so a bare function dep would capture a stale/undefined value). */
+  endSessionRef: MutableRefObject<() => Promise<void>>
   getRoutedStoredSessionId: () => null | string
   getRuntimeIdForStoredSession: (storedSessionId: string) => null | string
   handleSkinCommand: (arg: string) => string
@@ -166,6 +170,7 @@ export function useSlashCommand(deps: SlashCommandDeps) {
     busyRef,
     copy,
     createBackendSessionForSend,
+    endSessionRef,
     getRoutedStoredSessionId,
     getRuntimeIdForStoredSession,
     handleSkinCommand,
@@ -493,6 +498,12 @@ export function useSlashCommand(deps: SlashCommandDeps) {
       const actionHandlers: Record<DesktopActionId, (ctx: SlashActionCtx) => Promise<void>> = {
         new: async () => {
           startFreshSessionDraft()
+        },
+        // /end (aliases /endsession, /finish): stop the running turn, then
+        // close the session back to a fresh draft. The session row stays in
+        // history — this is "hang up", not "delete".
+        end: async () => {
+          await endSessionRef.current()
         },
         branch: async () => {
           await branchCurrentSession()
@@ -1119,6 +1130,7 @@ export function useSlashCommand(deps: SlashCommandDeps) {
       busyRef,
       copy,
       createBackendSessionForSend,
+      endSessionRef,
       getRoutedStoredSessionId,
       getRuntimeIdForStoredSession,
       handleSkinCommand,

@@ -2535,6 +2535,7 @@ export const zh: Translations = {
     queueMessage: '排队消息',
     steer: '引导当前运行',
     stop: '停止',
+    endSession: '结束会话 — 停止任务并关闭当前会话',
     send: '发送',
     speaking: '讲话中',
     transcribing: '转写中',
